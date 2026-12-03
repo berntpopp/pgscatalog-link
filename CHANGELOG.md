@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-03
+
+### Changed
+
+- Updated vendored conformance checks (`tests/conformance/behaviour.py`, `conformance.py`) to
+  validate RFC 3339 UTC-Z timestamps on `_meta.retrieved_at` / `untrusted_text` provenance and
+  enforce Origin validation (§2.5).
+- Streamlined GitHub Actions workflows: added `make lint-all` to avoid duplicate pytest runs in
+  `ci.yml`, pinned `setup-uv` with caching in `conformance.yml`, added job timeouts in
+  `security.yml`, and removed the redundant `docker.yml` workflow.
+
 ## [0.5.1] - 2026-11-26
 
 ### Fixed
