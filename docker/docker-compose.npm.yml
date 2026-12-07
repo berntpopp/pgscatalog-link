@@ -14,7 +14,7 @@ services:
   pgscatalog_link:
     # Deploy pulls the released, attested image; it never builds from source.
     # Pin a digest, not a tag: there is no `latest`, and only a digest is immutable.
-    image: ${PGSCATALOG_LINK_IMAGE:?Set PGSCATALOG_LINK_IMAGE to ghcr.io/berntpopp/pgscatalog-link@sha256:<digest>}
+    image: ${GF_IMAGE:-${PGSCATALOG_LINK_IMAGE}}
     pull_policy: missing
     container_name: pgscatalog-link-npm
     # NO published host ports — NPM handles all routing via the container name.
@@ -47,7 +47,6 @@ services:
       # Scratch space for Python / uvicorn runtime temporaries.
       - /tmp:rw,noexec,nosuid,size=64m,mode=1777
     networks:
-      - pgscatalog_link_internal_net
       - npm_proxy_network
     deploy:
       resources:
@@ -72,9 +71,6 @@ services:
     init: true
 
 networks:
-  pgscatalog_link_internal_net:
-    driver: bridge
-    name: pgscatalog_link_internal_net
   npm_proxy_network:
     external: true
     name: ${NPM_SHARED_NETWORK_NAME:-npm_default}

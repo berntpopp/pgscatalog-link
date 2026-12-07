@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-07
+
+### Fixed
+
+- Aligned `docker/docker-compose.npm.yml` with Deploy Contract Standard v1 (C3 `${GF_IMAGE:-${PGSCATALOG_LINK_IMAGE}}`, C6 external proxy network only for single-service stack).
+
 ## [0.5.3] - 2026-12-07
 
 ### Changed
