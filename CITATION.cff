@@ -5,15 +5,15 @@
 cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 title: pgscatalog-link
-abstract: 'MCP server for the PGS Catalog: polygenic scores, traits, publications and performance
-  metrics from the live PGS Catalog REST API (research use only).'
+abstract: 'MCP server for the PGS Catalog: published polygenic scores, the traits they predict, development
+  and evaluation ancestry, licences, performance metrics and source publications.'
 type: software
 authors:
 - family-names: Popp
   given-names: Bernt
   email: bernt.popp@charite.de
   affiliation: Charité – Universitätsmedizin Berlin
-version: 0.5.2
+version: 0.5.3
 license: MIT
 repository-code: https://github.com/berntpopp/pgscatalog-link
 url: https://genefoundry.org
@@ -29,5 +29,6 @@ keywords:
 - mcp-server
 - model-context-protocol
 - pgs-catalog
+- polygenic-risk-score
 - polygenic-score
-date-released: '2026-11-26'
+date-released: '2026-12-03'
