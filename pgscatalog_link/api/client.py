@@ -44,8 +44,8 @@ _RETRY_STATUS = {429, 500, 502, 503, 504}
 #: fetch that filled its entry (Response-Envelope v1.2 ``retrieved_at``). The MCP plane resets it.
 FETCH_TIMES: ContextVar[list[float] | None] = ContextVar("pgs_fetch_times", default=None)
 
-#: A JSON object with the epoch time it was fetched from the upstream.
-_Fetched = tuple[dict[str, Any], float]
+#: A JSON object, the epoch time it was fetched from the upstream, and its raw body size.
+_Fetched = tuple[dict[str, Any], float, int]
 
 
 def _retry_after(response: httpx.Response | None) -> float | None:
@@ -94,7 +94,8 @@ class PgsClient:
             max_redirects=MAX_REDIRECTS,
             event_hooks={"request": [guard]},
         )
-        self._cache: OrderedDict[str, tuple[float, _Fetched]] = OrderedDict()
+        self._cache: OrderedDict[str, tuple[float, _Fetched, int]] = OrderedDict()
+        self._cache_bytes = 0
         self._inflight: dict[str, asyncio.Future[_Fetched]] = {}
         self.upstream_requests = 0
         self.cache_hits = 0
@@ -106,16 +107,26 @@ class PgsClient:
     def _cache_get(self, key: str) -> _Fetched | None:
         hit = self._cache.get(key)
         if hit is None or hit[0] < time.monotonic():
-            self._cache.pop(key, None)
+            self._cache_drop(key)
             return None
         self._cache.move_to_end(key)
         self.cache_hits += 1
         return hit[1]
 
+    def _cache_drop(self, key: str) -> None:
+        old = self._cache.pop(key, None)
+        if old is not None:
+            self._cache_bytes -= old[2]
+
     def _cache_put(self, key: str, value: _Fetched) -> None:
-        self._cache[key] = (time.monotonic() + self.settings.cache_ttl_s, value)
-        while len(self._cache) > self.settings.cache_maxsize:
-            self._cache.popitem(last=False)
+        self._cache_drop(key)
+        self._cache[key] = (time.monotonic() + self.settings.cache_ttl_s, value, value[2])
+        self._cache_bytes += value[2]
+        while self._cache and (
+            len(self._cache) > self.settings.cache_maxsize
+            or self._cache_bytes > self.settings.cache_max_bytes
+        ):
+            self._cache_drop(next(iter(self._cache)))
 
     async def get_json(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
         """GET ``path`` with ``params``; return the JSON object or raise a typed error."""
@@ -128,7 +139,7 @@ class PgsClient:
                 task = self._inflight[key] = asyncio.ensure_future(self._fetch(path, params))
                 task.add_done_callback(lambda done: self._settle(key, done))
             hit = await asyncio.shield(task)
-        data, fetched_at = hit
+        data, fetched_at, _ = hit
         times = FETCH_TIMES.get()
         if times is not None:
             times.append(fetched_at)
@@ -156,7 +167,7 @@ class PgsClient:
                     params=params,
                     max_bytes=self.settings.max_response_bytes,
                 )
-            except httpx.TimeoutException, httpx.TransportError:
+            except httpx.RequestError:  # timeout, transport, redirect loop, bad encoding
                 response = None
                 continue
             if response.status_code not in _RETRY_STATUS:
@@ -187,4 +198,4 @@ class PgsClient:
             raise UpstreamSchemaError(
                 "The PGS Catalog returned a non-object JSON body.", field="response"
             )
-        return data, time.time()
+        return data, time.time(), len(response.content)
