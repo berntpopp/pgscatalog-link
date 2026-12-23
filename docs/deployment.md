@@ -90,6 +90,7 @@ transport guard and browser CORS are independent controls.
 | `PGSCATALOG_LINK_PGS__BACKOFF_BASE_S` | `2.0` | Backoff base (seconds). |
 | `PGSCATALOG_LINK_PGS__MAX_RESPONSE_BYTES` | `16777216` | Hard cap on one upstream body (fail closed). |
 | `PGSCATALOG_LINK_PGS__CACHE_TTL_S` | `3600` | In-process response cache TTL. |
+| `PGSCATALOG_LINK_PGS__CACHE_MAX_BYTES` | `16777216` | Cache budget in raw response bytes; oldest entries are evicted first. |
 | `PGSCATALOG_LINK_PGS__CACHE_MAXSIZE` | `512` | In-process response cache entries. |
 
 **Why 0.6 s.** The PGS Catalog publishes no hard request limit (none found 2026-11-15); 0.6 s
